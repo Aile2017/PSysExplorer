@@ -17,7 +17,10 @@ internal sealed class MainForm : Form
     private readonly TextBox _hex = PreviewBox();
     private readonly SplitContainer _mainSplit = new() { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1 };
     private readonly SplitContainer _rightSplit = new() { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
-    private readonly ToolStripStatusLabel _status = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
+
+    /// <summary>A plain label: a StatusStrip hides text that it thinks does not fit.</summary>
+    private readonly Label _status = new() { Dock = DockStyle.Bottom, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, UseMnemonic = false };
+
     private readonly ToolStripMenuItem _convertText = new(L.T("&Convert text files when extracting")) { Checked = true, CheckOnClick = true };
 
     private readonly string[] _startFiles;
@@ -53,11 +56,10 @@ internal sealed class MainForm : Form
         _rightSplit.Panel2.Controls.Add(_tabs);
         _mainSplit.Panel1.Controls.Add(_tree);
         _mainSplit.Panel2.Controls.Add(_rightSplit);
-        var statusBar = new StatusStrip();
-        statusBar.Items.Add(_status);
+        _status.Height = LogicalToDeviceUnits(24);
         var menu = BuildMenu();
         Controls.Add(_mainSplit);
-        Controls.Add(statusBar);
+        Controls.Add(_status);
         Controls.Add(menu);
         MainMenuStrip = menu;
 
