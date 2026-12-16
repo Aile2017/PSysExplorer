@@ -7,6 +7,8 @@ A UCSD p-System disk image explorer (Windows / C# WinForms / .NET 10).
 It opens disk images and shows the p-System volumes in them in an Explorer-like window, where you can look at the files and copy them to and from Windows and between disks.
 Images are opened read-only. They can only be changed after you allow it for each image.
 
+![PSysExplorer with the p-code of a procedure](docs/images/code.png)
+
 ## Main features
 
 - Opens several disk images at once (File → Open, drag and drop, or the command line)
@@ -28,6 +30,10 @@ Only standard procedures (`CSP`) whose numbers are the same in every version are
 
 The Block Map tab shows every block of the volume. Pointing at a block tells what it is, and clicking it selects the file.
 A white square marks blocks of files whose bytes are all the same and not 00. Programs that copy disks fill sectors they cannot read in this way, so this can be a sign of a damaged image; but the file may also simply contain such data.
+
+![The block map of a PC-DOS disk](docs/images/blockmap.png)
+
+In this example, the two marks in the code file (blue) are sectors that apparently could not be read when the image was made. The many marks at the end are in `DERF`, a file that only fills up the disk.
 
 ## Changing an image
 
@@ -78,4 +84,4 @@ No disk images are included. To test with your own, set the environment variable
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The screenshots show disks of the Wizardry games only to illustrate the tool. The copyright of the game data in them belongs to its owners, Wizardry is a trademark of its owners, and this project is not affiliated with them.
