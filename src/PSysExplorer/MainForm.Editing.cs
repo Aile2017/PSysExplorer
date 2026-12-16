@@ -1,3 +1,4 @@
+using PSysExplorer.Core.Code;
 using PSysExplorer.Core.Disk;
 using PSysExplorer.Core.Volumes;
 
@@ -121,6 +122,8 @@ internal sealed partial class MainForm
         _hex.AcceptChanges();
         if (file.IsText)
             _text.Text = TextFile.Decode(bytes);
+        if (_tabs.TabPages.Contains(_codePage))
+            _code.ShowCode(CodeFile.TryParse(bytes, ((Volume)node.Tag!).Directory.IsBigEndian));
         _status.Text = L.F("{0} was saved", file.Name);
         return true;
     }

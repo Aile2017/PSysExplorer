@@ -1,3 +1,4 @@
+using PSysExplorer.Core.Code;
 using PSysExplorer.Core.Disk;
 using PSysExplorer.Core.Volumes;
 
@@ -12,8 +13,10 @@ internal sealed partial class MainForm : Form
     private readonly ListView _list = new() { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, LabelEdit = true };
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
     private readonly TabPage _textPage = new(L.T("Text"));
+    private readonly TabPage _codePage = new(L.T("Code"));
     private readonly TabPage _hexPage = new(L.T("Hex"));
     private readonly TextBox _text = PreviewBox();
+    private readonly CodeView _code = new() { Dock = DockStyle.Fill };
     private readonly HexBox _hex = new() { Dock = DockStyle.Fill };
     private readonly SplitContainer _mainSplit = new() { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1 };
     private readonly SplitContainer _rightSplit = new() { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
@@ -51,6 +54,7 @@ internal sealed partial class MainForm : Form
         AddColumn(L.T("Blocks"), 100);
 
         _textPage.Controls.Add(_text);
+        _codePage.Controls.Add(_code);
         _hexPage.Controls.Add(_hex);
         _rightSplit.Panel1.Controls.Add(_list);
         _rightSplit.Panel2.Controls.Add(_tabs);
@@ -356,6 +360,7 @@ internal sealed partial class MainForm : Form
         _previewed = null;
         _tabs.TabPages.Clear();
         _text.Clear();
+        _code.ShowCode(null);
         _hex.ReadOnly = true;
         _hex.SetData([]);
         if (file == null || CurrentVolume is not Volume volume)
@@ -367,6 +372,11 @@ internal sealed partial class MainForm : Form
             {
                 _text.Text = TextFile.Decode(bytes);
                 _tabs.TabPages.Add(_textPage);
+            }
+            if (file.Kind == FileKind.Code && CodeFile.TryParse(bytes, volume.Directory.IsBigEndian) is CodeFile code)
+            {
+                _code.ShowCode(code);
+                _tabs.TabPages.Add(_codePage);
             }
             _hex.SetData(bytes);
             _hex.ReadOnly = !CanEditCurrent;

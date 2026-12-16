@@ -90,4 +90,19 @@
   <data name="&amp;Save Hex Changes" xml:space="preserve"><value>16 進の変更を保存(&amp;S)</value></data>
   <data name="{0} was saved" xml:space="preserve"><value>{0} を保存しました</value></data>
   <data name="Save the changes to {0}?" xml:space="preserve"><value>{0} への変更を保存しますか?</value></data>
+  <data name="Code" xml:space="preserve"><value>コード</value></data>
+  <data name="Procedure {0}" xml:space="preserve"><value>手続き {0}</value></data>
+  <data name="Segment" xml:space="preserve"><value>セグメント</value></data>
+  <data name="First block in the file" xml:space="preserve"><value>ファイル内の先頭ブロック</value></data>
+  <data name="Size in bytes" xml:space="preserve"><value>サイズ(バイト)</value></data>
+  <data name="A data segment, which has no code." xml:space="preserve"><value>データセグメントのため、コードはありません。</value></data>
+  <data name="The procedures cannot be read: the format is not known, or the file is damaged." xml:space="preserve"><value>手続きを読めません。対応していない形式か、ファイルが壊れています。</value></data>
+  <data name="Procedures" xml:space="preserve"><value>手続きの数</value></data>
+  <data name="{0} more procedures cannot be read. The file may be damaged." xml:space="preserve"><value>ほかに読めない手続きが {0} 個あります。ファイルが壊れている可能性があります。</value></data>
+  <data name="Procedure" xml:space="preserve"><value>手続き</value></data>
+  <data name="Lexical level" xml:space="preserve"><value>入れ子の深さ</value></data>
+  <data name="Parameters, bytes" xml:space="preserve"><value>引数(バイト)</value></data>
+  <data name="Local variables, bytes" xml:space="preserve"><value>局所変数(バイト)</value></data>
+  <data name="This procedure is in machine code, not p-code." xml:space="preserve"><value>この手続きは p-code ではなく機械語です。</value></data>
+  <data name="The code cannot be read from byte {0} on." xml:space="preserve"><value>{0} バイト目から先のコードを読めません。</value></data>
 </root>

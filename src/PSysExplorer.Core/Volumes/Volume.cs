@@ -1,3 +1,4 @@
+using PSysExplorer.Core.Code;
 using PSysExplorer.Core.Disk;
 
 namespace PSysExplorer.Core.Volumes;
@@ -44,30 +45,7 @@ public sealed partial class Volume(IBlockImage image, VolumeDirectory directory,
     {
         int score = 0;
         foreach (var file in Directory.Files.Where(f => f.Kind == FileKind.Code))
-            score += file.EndBlock <= Image.BlockCount && HasSegmentDictionary(ReadFile(file)) ? 1 : -1;
+            score += file.EndBlock <= Image.BlockCount && CodeFile.TryParse(ReadFile(file), Directory.IsBigEndian) != null ? 1 : -1;
         return score;
-    }
-
-    /// <summary>
-    /// Block 0 of a code file: 16 entries of (first block, length in bytes), then 16 names of 8 characters.
-    /// </summary>
-    private bool HasSegmentDictionary(byte[] code)
-    {
-        if (code.Length < 512)
-            return false;
-        bool any = false;
-        for (int i = 0; i < 16; i++)
-        {
-            int block = VolumeDirectory.Word(code, i * 4, Directory.IsBigEndian);
-            int length = VolumeDirectory.Word(code, i * 4 + 2, Directory.IsBigEndian);
-            if (length == 0)
-                continue;
-            if (block != 0 && block * 512 + length > code.Length) // block 0: a data segment, which has no code
-                return false;
-            if (code.AsSpan(64 + i * 8, 8).IndexOfAnyExceptInRange((byte)0x20, (byte)0x7E) >= 0)
-                return false;
-            any |= block != 0;
-        }
-        return any;
     }
 }
