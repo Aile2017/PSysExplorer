@@ -21,6 +21,11 @@ Images are opened read-only. They can only be changed after you allow it for eac
 - Changes volumes: copy files between disks by dragging, add files from Windows, rename, delete, and Krunch (see below)
 - English and Japanese screens (follows the Windows display language)
 
+## Download
+
+Download a zip from [Releases](https://github.com/Aile2017/PSysExplorer/releases) and run `PSysExplorer.exe` (64-bit Windows 10/11).
+`PSysExplorer-<version>-win-x64.zip` runs as is; the smaller `...-runtime-required.zip` needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+
 ## Code files
 
 The Code tab lists the segments of a code file and their procedures. Selecting a procedure shows its p-code: the address in the segment, `>` where a jump arrives, and the instruction. Addresses after jumps are already worked out, `^n` means n procedures out, and all numbers are decimal except the constants of `LDC` and `LPA`.
@@ -79,6 +84,8 @@ To make `dist/PSysExplorer.exe` (a single file that needs the [.NET 10 Desktop R
 ```
 pwsh tools/publish.ps1
 ```
+
+To make the release packages, run `pwsh tools/package/package.ps1 -Version 1.0.0`. Pushing a tag such as `v1.0.0` makes them on GitHub and publishes them as a release.
 
 No disk images are included. To test with your own, set the environment variable `PSYSEXPLORER_MEDIA` to the folder that has them.
 

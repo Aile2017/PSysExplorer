@@ -1,0 +1,51 @@
+# Builds the exe and publishes the zips as a GitHub release.
+# Runs when a tag such as v1.0.0 is pushed:
+#   git tag v1.0.0
+#   git push origin v1.0.0
+# "Run workflow" on the Actions page builds the zips without a release (they are kept as artifacts).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # The disk images are not in the repo, so the tests that need them are skipped.
+      - name: Test
+        run: dotnet test tests/PSysExplorer.Tests -c Release
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME -replace '^v', '' } else { "0.0.0-dev.$env:GITHUB_RUN_NUMBER" }
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Package
+        shell: pwsh
+        run: tools/package/package.ps1 -Version ${{ steps.version.outputs.value }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PSysExplorer-${{ steps.version.outputs.value }}
+          path: dist/*.zip
+
+      - name: Release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist/*.zip) --title "PSysExplorer $env:GITHUB_REF_NAME" --generate-notes

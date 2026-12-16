@@ -21,6 +21,11 @@ UCSD p-System のディスクイメージを見るためのエクスプローラ
 - ボリュームの変更: ドラッグによるディスク間のコピー、Windows からのファイルの追加、名前の変更、削除、Krunch(下を参照)
 - 日本語と英語の画面(Windows の表示言語に合わせる)
 
+## ダウンロード
+
+[Releases](https://github.com/Aile2017/PSysExplorer/releases) から zip をダウンロードして `PSysExplorer.exe` を起動する(64 ビットの Windows 10・11)。
+`PSysExplorer-<バージョン>-win-x64.zip` はそのまま動く。小さい `...-runtime-required.zip` は [.NET 10 デスクトップランタイム](https://dotnet.microsoft.com/download/dotnet/10.0) が必要。
+
 ## コードファイル
 
 「コード」タブに、コードファイルのセグメントと手続きを表示する。手続きを選ぶと p-code の一覧が出る。左から、セグメント内の位置、ジャンプ先の印(`>`)、命令。ジャンプ先は位置に直してある。`^n` は n 段外側の手続きを表す。数は `LDC` と `LPA` の定数を除いて 10 進。
@@ -79,6 +84,8 @@ dotnet test
 ```
 pwsh tools/publish.ps1
 ```
+
+配布用の zip は `pwsh tools/package/package.ps1 -Version 1.0.0` で作る。`v1.0.0` のようなタグを push すると、GitHub で zip を作ってリリースとして公開する。
 
 ディスクイメージは含まれていない。手元のイメージでテストするには、環境変数 `PSYSEXPLORER_MEDIA` にそのフォルダーを設定する。
 
