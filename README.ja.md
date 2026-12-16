@@ -39,6 +39,12 @@ dotnet run --project src/PSysExplorer -- <イメージのパス>
 dotnet test
 ```
 
+`dist/PSysExplorer.exe`(単一ファイル。[.NET 10 デスクトップランタイム](https://dotnet.microsoft.com/download/dotnet/10.0)が必要)を作るには:
+
+```
+pwsh tools/publish.ps1
+```
+
 ディスクイメージは含まれていない。手元のイメージでテストするには、環境変数 `PSYSEXPLORER_MEDIA` にそのフォルダーを設定する。
 
 ## ライセンス

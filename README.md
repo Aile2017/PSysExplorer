@@ -39,6 +39,12 @@ dotnet run --project src/PSysExplorer -- <path to image>
 dotnet test
 ```
 
+To make `dist/PSysExplorer.exe` (a single file that needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)):
+
+```
+pwsh tools/publish.ps1
+```
+
 No disk images are included. To test with your own, set the environment variable `PSYSEXPLORER_MEDIA` to the folder that has them.
 
 ## License
