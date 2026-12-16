@@ -84,7 +84,10 @@ public sealed class DiskImageFile
         var found = ScanForVolumes(data, format, diskLabel);
         // Reused disks keep old directories whose files have been overwritten. They are left out,
         // but only when there is another volume whose files do read correctly.
-        return found.Any(v => v.CodeFileScore() > 0) ? found.Where(v => v.CodeFileScore() >= 0).ToList() : found;
+        if (found.Any(v => v.CodeFileScore() > 0))
+            found.RemoveAll(v => v.CodeFileScore() < 0);
+        // The largest first: a small one may be a template inside a program that makes disks
+        return [.. found.OrderByDescending(v => v.Directory.BlockCount)];
     }
 
     /// <summary>Looks for directories anywhere in the data (volumes that do not start at the beginning of the disk).</summary>

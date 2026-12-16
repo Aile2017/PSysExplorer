@@ -131,7 +131,7 @@ internal sealed class MainForm : Form
         file.DropDownClosed += (_, _) => close.Enabled = extract.Enabled = true;
 
         var view = new ToolStripMenuItem(L.T("&View"));
-        foreach (var (title, mode) in new[] { (L.T("&Details"), View.Details), (L.T("&List"), View.List), (L.T("Large &Icons"), View.LargeIcon) })
+        foreach (var (title, mode) in new[] { (L.T("Large &Icons"), View.LargeIcon), (L.T("&List"), View.List), (L.T("&Details"), View.Details) })
             view.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) => _list.View = mode) { Tag = mode });
         view.DropDownOpening += (_, _) =>
         {

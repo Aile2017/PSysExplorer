@@ -39,6 +39,14 @@ public class DiskImageTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Puts_the_largest_volume_first()
+    {
+        byte[] template = new TestVolume(17, "SMALL").Add("DUMMY.DATA", 5, new byte[512]).Bytes;
+        var volumes = DiskImageFile.FindVolumes([.. new byte[4096], .. template, .. Sample(200).Bytes]);
+        Assert.Equal(["TEST", "SMALL"], volumes.Select(v => v.Directory.Name));
+    }
+
+    [Fact]
     public void Tells_the_two_320_KB_layouts_apart()
     {
         // The code file comes after the first track, which is the same in both layouts
