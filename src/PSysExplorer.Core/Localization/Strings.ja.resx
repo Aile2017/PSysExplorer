@@ -105,4 +105,15 @@
   <data name="Local variables, bytes" xml:space="preserve"><value>局所変数(バイト)</value></data>
   <data name="This procedure is in machine code, not p-code." xml:space="preserve"><value>この手続きは p-code ではなく機械語です。</value></data>
   <data name="The code cannot be read from byte {0} on." xml:space="preserve"><value>{0} バイト目から先のコードを読めません。</value></data>
+  <data name="Block Map" xml:space="preserve"><value>ブロックマップ</value></data>
+  <data name="System" xml:space="preserve"><value>システム</value></data>
+  <data name="Data and others" xml:space="preserve"><value>データほか</value></data>
+  <data name="Free" xml:space="preserve"><value>空き</value></data>
+  <data name="Not in the image" xml:space="preserve"><value>イメージにない</value></data>
+  <data name="All bytes the same (not 00)" xml:space="preserve"><value>全バイトが同じ値(00 以外)</value></data>
+  <data name="Block {0}" xml:space="preserve"><value>ブロック {0}</value></data>
+  <data name="{0}, block {1} of {2}" xml:space="preserve"><value>{0} の {1} / {2} ブロック目</value></data>
+  <data name="Boot block" xml:space="preserve"><value>起動ブロック</value></data>
+  <data name="Directory" xml:space="preserve"><value>ディレクトリ</value></data>
+  <data name="All bytes are {0} (hex)" xml:space="preserve"><value>全バイトが {0}(16 進)</value></data>
 </root>

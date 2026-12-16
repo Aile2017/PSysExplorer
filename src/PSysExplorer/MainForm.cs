@@ -15,6 +15,8 @@ internal sealed partial class MainForm : Form
     private readonly TabPage _textPage = new(L.T("Text"));
     private readonly TabPage _codePage = new(L.T("Code"));
     private readonly TabPage _hexPage = new(L.T("Hex"));
+    private readonly TabPage _mapPage = new(L.T("Block Map"));
+    private readonly BlockMapView _map = new() { Dock = DockStyle.Fill };
     private readonly TextBox _text = PreviewBox();
     private readonly CodeView _code = new() { Dock = DockStyle.Fill };
     private readonly HexBox _hex = new() { Dock = DockStyle.Fill };
@@ -28,6 +30,12 @@ internal sealed partial class MainForm : Form
 
     private readonly string[] _startFiles;
     private (TreeNode VolumeNode, FileEntry File)? _previewed;
+
+    /// <summary>
+    /// Someone who is looking at the block map stays there when another file is selected.
+    /// Kept here because the list first reports that nothing is selected.
+    /// </summary>
+    private bool _stayOnMap;
     private int _sortColumn = -1;
     private bool _sortDescending;
 
@@ -56,6 +64,7 @@ internal sealed partial class MainForm : Form
         _textPage.Controls.Add(_text);
         _codePage.Controls.Add(_code);
         _hexPage.Controls.Add(_hex);
+        _mapPage.Controls.Add(_map);
         _rightSplit.Panel1.Controls.Add(_list);
         _rightSplit.Panel2.Controls.Add(_tabs);
         _mainSplit.Panel1.Controls.Add(_tree);
@@ -85,6 +94,7 @@ internal sealed partial class MainForm : Form
         _list.ColumnClick += (_, e) => SortBy(e.Column);
         _list.ItemDrag += (_, _) => DragFilesOut();
         _list.KeyDown += OnListKeyDown;
+        _map.FileClicked += SelectFile;
         _hex.ModifiedChanged += (_, _) => _hexPage.Text = L.T("Hex") + (_hex.Modified ? " *" : "");
         _list.BeforeLabelEdit += (_, e) => e.CancelEdit = !CanEditCurrent;
         _list.AfterLabelEdit += OnAfterLabelEdit;
@@ -288,6 +298,10 @@ internal sealed partial class MainForm : Form
         }
         ApplySort();
         _list.EndUpdate();
+        if (!_hex.Modified) // otherwise it is still needed, to save the changes
+            _previewed = null;
+        _stayOnMap = false;
+        _map.ShowMap(CurrentVolume is Volume shown ? BlockMap.Create(shown) : []);
         ShowPreview();
     }
 
@@ -357,14 +371,22 @@ internal sealed partial class MainForm : Form
             return;
         }
         var file = _list.SelectedItems.Count == 1 ? _list.SelectedItems[0].Tag as FileEntry : null;
+        if (_previewed != null)
+            _stayOnMap = _tabs.SelectedTab == _mapPage;
         _previewed = null;
+        _map.SelectFiles(SelectedFiles());
         _tabs.TabPages.Clear();
         _text.Clear();
         _code.ShowCode(null);
         _hex.ReadOnly = true;
         _hex.SetData([]);
-        if (file == null || CurrentVolume is not Volume volume)
+        if (CurrentVolume is not Volume volume)
             return;
+        if (file == null)
+        {
+            _tabs.TabPages.Add(_mapPage);
+            return;
+        }
         try
         {
             byte[] bytes = volume.ReadFile(file);
@@ -387,6 +409,21 @@ internal sealed partial class MainForm : Form
             _hex.SetData([], ex.Message);
         }
         _tabs.TabPages.Add(_hexPage);
+        _tabs.TabPages.Add(_mapPage);
+        if (_stayOnMap)
+            _tabs.SelectedTab = _mapPage;
+    }
+
+    /// <summary>Selects a file that was clicked in the block map.</summary>
+    private void SelectFile(FileEntry file)
+    {
+        _stayOnMap = true;
+        foreach (ListViewItem item in _list.Items)
+        {
+            item.Selected = item.Tag is FileEntry f && f == file;
+            if (item.Selected)
+                item.EnsureVisible();
+        }
     }
 
     // ---- Extracting ----

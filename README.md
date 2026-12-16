@@ -14,6 +14,7 @@ Images are opened read-only. They can only be changed after you allow it for eac
 - File list with type, size, date and block range
 - Preview as text (`.TEXT` files, with the indentation expanded) or in hex
 - Lists the segments, procedures and p-code of code files (UCSD II.0 / II.1 and Apple Pascal)
+- Block map: which file uses which blocks, and where the free space is
 - Extracts files with File → Extract or by dragging them to a folder. `.TEXT` files are converted to ordinary text files (this can be turned off in Options)
 - Changes volumes: copy files between disks by dragging, add files from Windows, rename, delete, and Krunch (see below)
 - English and Japanese screens (follows the Windows display language)
@@ -22,6 +23,11 @@ Images are opened read-only. They can only be changed after you allow it for eac
 
 The Code tab lists the segments of a code file and their procedures. Selecting a procedure shows its p-code: the address in the segment, `>` where a jump arrives, and the instruction. Addresses after jumps are already worked out, `^n` means n procedures out, and all numbers are decimal except the constants of `LDC` and `LPA`.
 Only standard procedures (`CSP`) whose numbers are the same in every version are named. Procedures in machine code are listed but not analyzed, and code files of version IV are not supported.
+
+## Block map
+
+The Block Map tab shows every block of the volume. Pointing at a block tells what it is, and clicking it selects the file.
+A white square marks blocks of files whose bytes are all the same and not 00. Programs that copy disks fill sectors they cannot read in this way, so this can be a sign of a damaged image; but the file may also simply contain such data.
 
 ## Changing an image
 

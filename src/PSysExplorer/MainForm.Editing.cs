@@ -120,6 +120,8 @@ internal sealed partial class MainForm
         if (!TryChange(node, v => v.Overwrite(file, bytes)))
             return false;
         _hex.AcceptChanges();
+        _map.ShowMap(BlockMap.Create((Volume)node.Tag!));
+        _map.SelectFiles([file]);
         if (file.IsText)
             _text.Text = TextFile.Decode(bytes);
         if (_tabs.TabPages.Contains(_codePage))
