@@ -4,8 +4,8 @@ English | [日本語](README.ja.md)
 
 A UCSD p-System disk image explorer (Windows / C# WinForms / .NET 10).
 
-It opens disk images and shows the p-System volumes in them in an Explorer-like window, where you can look at the files and copy them to Windows.
-It is read-only: disk images are never changed.
+It opens disk images and shows the p-System volumes in them in an Explorer-like window, where you can look at the files and copy them to and from Windows and between disks.
+Images are opened read-only. They can only be changed after you allow it for each image.
 
 ## Main features
 
@@ -14,7 +14,22 @@ It is read-only: disk images are never changed.
 - File list with type, size, date and block range
 - Preview as text (`.TEXT` files, with the indentation expanded) or as a hex dump
 - Extracts files with File → Extract or by dragging them to a folder. `.TEXT` files are converted to ordinary text files (this can be turned off in Options)
+- Changes volumes: copy files between disks by dragging, add files from Windows, rename, delete, and Krunch (see below)
 - English and Japanese screens (follows the Windows display language)
+
+## Changing an image
+
+Select the image and choose Edit → Allow Changes to This Image. Then you can:
+
+- Drag files from the list to another volume on the left to copy them there
+- Drop Windows files on the file list, or choose Edit → Add Files. With the conversion in Options turned on, `.txt` files become `.TEXT` files
+- Rename (F2), delete (Del), and Krunch, which moves the files together so that the free space is in one piece
+
+Each change is saved at once. Before the first one, the image is copied to `<name>.bak_<date>_<time>` in the same folder.
+A file needs free blocks in one piece, and a volume holds at most 77 files.
+Changes are refused when the D88 header says that the disk is write-protected, when another program has changed the image file, and when the image could no longer be recognized afterwards.
+
+A disk that can be read here does not always work in its machine after a change: some programs expect files at fixed places.
 
 ## Supported images
 

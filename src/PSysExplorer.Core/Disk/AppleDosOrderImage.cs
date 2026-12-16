@@ -29,6 +29,13 @@ public sealed class AppleDosOrderImage : IBlockImage
         FileBytes.AsSpan(b, 256).CopyTo(destination[256..]);
     }
 
+    public void WriteBlock(int block, ReadOnlySpan<byte> source)
+    {
+        var (a, b) = SectorOffsets(block);
+        source[..256].CopyTo(FileBytes.AsSpan(a));
+        source.Slice(256, 256).CopyTo(FileBytes.AsSpan(b));
+    }
+
     private (int, int) SectorOffsets(int block)
     {
         if (block < 0 || block >= BlockCount)

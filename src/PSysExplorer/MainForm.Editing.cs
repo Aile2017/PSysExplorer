@@ -1,0 +1,306 @@
+using PSysExplorer.Core.Disk;
+using PSysExplorer.Core.Volumes;
+
+namespace PSysExplorer;
+
+/// <summary>Changes to volumes: adding, copying, deleting and renaming files, and Krunch.</summary>
+internal sealed partial class MainForm
+{
+    /// <summary>The files being dragged from the list, while they are dragged.</summary>
+    private (Volume Volume, List<FileEntry> Files)? _dragged;
+
+    private sealed record NewFile(string Name, FileKind Kind, Func<byte[]> Contents, DateOnly? Date);
+
+    private static DiskImageFile? ImageOf(TreeNode? node) => (node?.Parent ?? node)?.Tag as DiskImageFile;
+
+    private static bool CanEdit(TreeNode? node) =>
+        node?.Tag is Volume { IsWriteProtected: false } && ImageOf(node)!.IsEditable;
+
+    private bool CanEditCurrent => CanEdit(_tree.SelectedNode);
+
+    private ToolStripMenuItem BuildEditMenu()
+    {
+        var edit = new ToolStripMenuItem(L.T("&Edit"));
+        AddEditItems(edit.DropDownItems);
+        edit.DropDownOpening += (_, _) => UpdateEditItems(edit.DropDownItems);
+        return edit;
+    }
+
+    /// <summary>The same items are in the Edit menu and the context menus. Tag: whether the item can be used now.</summary>
+    private void AddEditItems(ToolStripItemCollection items)
+    {
+        items.Add(new ToolStripMenuItem(L.T("&Allow Changes to This Image"), null, (_, _) => ToggleEditing()) { Name = "allow" });
+        items.Add(new ToolStripSeparator());
+        Add(L.T("Add &Files..."), "", ChooseFilesToAdd, () => CanEditCurrent);
+        Add(L.T("&Rename"), "F2", BeginRename, () => CanEditCurrent && _list.SelectedItems.Count == 1);
+        Add(L.T("&Delete"), "Del", DeleteFiles, () => CanEditCurrent && _list.SelectedItems.Count > 0);
+        items.Add(new ToolStripSeparator());
+        Add(L.T("&Krunch (Join Free Space)..."), "", Krunch, () => CanEditCurrent);
+
+        void Add(string title, string key, Action action, Func<bool> enabled) =>
+            items.Add(new ToolStripMenuItem(title, null, (_, _) => action()) { ShortcutKeyDisplayString = key, Tag = enabled });
+    }
+
+    private void UpdateEditItems(ToolStripItemCollection items)
+    {
+        foreach (ToolStripItem item in items)
+        {
+            if (item.Tag is Func<bool> enabled)
+                item.Enabled = enabled();
+            if (item is ToolStripMenuItem { Name: "allow" } allow)
+            {
+                allow.Enabled = _tree.SelectedNode != null;
+                allow.Checked = ImageOf(_tree.SelectedNode)?.IsEditable == true;
+            }
+        }
+    }
+
+    private void ToggleEditing()
+    {
+        var node = _tree.SelectedNode;
+        if (ImageOf(node) is not DiskImageFile image || !LeavePreview())
+            return;
+        if (!image.IsEditable && File.GetAttributes(image.FilePath).HasFlag(FileAttributes.ReadOnly))
+        {
+            ShowWarning(L.T("The image file is read-only."));
+            return;
+        }
+        image.IsEditable = !image.IsEditable;
+        var root = node!.Parent ?? node;
+        root.Text = Path.GetFileName(image.FilePath) + (image.IsEditable ? " " + L.T("[changes allowed]") : "");
+        ShowFiles();
+        if (image.IsEditable)
+            _status.Text = node.Tag is Volume { IsWriteProtected: true }
+                ? L.T("This disk is write-protected.")
+                : L.T("Changes are saved at once. A backup of the image is made before the first one.");
+    }
+
+    // ---- Changes ----
+
+    /// <summary>Makes the change, saves the image and shows the result.</summary>
+    /// <returns>Whether it worked.</returns>
+    private bool Change(TreeNode volumeNode, Action<Volume> change)
+    {
+        bool done = false;
+        try
+        {
+            ImageOf(volumeNode)!.Change(() => change((Volume)volumeNode.Tag!));
+            done = true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            ShowWarning($"{L.T("The image was not changed.")}\n\n{ex.Message}");
+        }
+        if (_tree.SelectedNode == volumeNode)
+            ShowFiles();
+        return done;
+    }
+
+    private void ShowWarning(string message) =>
+        MessageBox.Show(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+    private void ChooseFilesToAdd()
+    {
+        using var dialog = new OpenFileDialog { Multiselect = true, Filter = $"{L.T("All files")}|*.*" };
+        if (CanEditCurrent && dialog.ShowDialog(this) == DialogResult.OK)
+            AddWindowsFiles(_tree.SelectedNode!, dialog.FileNames);
+    }
+
+    private void AddWindowsFiles(TreeNode target, IEnumerable<string> paths)
+    {
+        var files = new List<NewFile>();
+        var errors = new List<string>();
+        foreach (string path in paths)
+        {
+            try
+            {
+                var file = FileImporter.Read(path, _convertText.Checked);
+                string name = file.Name;
+                if (!Volume.IsValidName(name))
+                {
+                    string? chosen = NameDialog.Ask(this, Path.GetFileName(path), Volume.SuggestName(name));
+                    if (chosen == null)
+                        continue;
+                    name = chosen;
+                }
+                files.Add(new NewFile(name, file.Kind, () => file.Contents, file.Date));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                errors.Add($"{Path.GetFileName(path)}: {ex.Message}");
+            }
+        }
+        AddFiles(target, files, errors);
+    }
+
+    /// <summary>Adds the files that can be added, then tells about the rest.</summary>
+    private void AddFiles(TreeNode target, List<NewFile> files, List<string> errors)
+    {
+        var volume = (Volume)target.Tag!;
+        var accepted = new List<NewFile>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in files)
+        {
+            if (!names.Add(file.Name))
+            {
+                errors.Add($"{file.Name}: {L.T("There is already a file with this name.")}");
+                continue;
+            }
+            if (volume.Find(file.Name) != null)
+            {
+                var answer = MessageBox.Show(this, L.F("{0} already has a file named {1}. Replace it?", volume.Directory.Name + ":", file.Name), Text,
+                    MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                if (answer == DialogResult.Cancel)
+                    return;
+                if (answer == DialogResult.No)
+                    continue;
+            }
+            accepted.Add(file);
+        }
+
+        int added = 0;
+        bool done = accepted.Count == 0 || Change(target, v =>
+        {
+            foreach (var file in accepted)
+            {
+                try
+                {
+                    v.Add(file.Name, file.Kind, file.Contents(), file.Date, replace: true);
+                    added++;
+                }
+                catch (InvalidDataException ex)
+                {
+                    errors.Add($"{file.Name}: {ex.Message}");
+                }
+            }
+        });
+        if (done && added > 0)
+            _status.Text = L.F("{0} files were copied to {1}", added, volume.Directory.Name + ":");
+        if (errors.Count > 0)
+            ShowWarning($"{L.T("Some files could not be copied:")}\n\n{string.Join("\n", errors)}");
+    }
+
+    private void DeleteFiles()
+    {
+        var files = SelectedFiles();
+        if (!CanEditCurrent || files.Count == 0)
+            return;
+        string names = string.Join("\n", files.Take(10).Select(f => f.Name)) + (files.Count > 10 ? "\n..." : "");
+        if (MessageBox.Show(this, $"{L.F("Delete {0} files from {1}?", files.Count, CurrentVolume!.Directory.Name + ":")}\n\n{names}", Text,
+            MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.OK)
+            Change(_tree.SelectedNode!, v => v.Delete(files));
+    }
+
+    private void Krunch()
+    {
+        if (CanEditCurrent && LeavePreview() && MessageBox.Show(this,
+            L.T("Move all files together so that the free space is in one piece?\n\nA disk that starts up by itself may stop working if it expects a file at a fixed place."),
+            Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.OK)
+            Change(_tree.SelectedNode!, v => v.Krunch());
+    }
+
+    // ---- Renaming in the list ----
+
+    private void BeginRename()
+    {
+        if (CanEditCurrent && _list.SelectedItems is [ListViewItem { Tag: FileEntry } item])
+            item.BeginEdit();
+    }
+
+    private void OnAfterLabelEdit(object? sender, LabelEditEventArgs e)
+    {
+        e.CancelEdit = true; // The list is made again from the directory
+        if (e.Label == null || _list.Items[e.Item].Tag is not FileEntry file || _tree.SelectedNode is not TreeNode node)
+            return;
+        string name = e.Label.Trim().ToUpperInvariant();
+        if (name != file.Name)
+            BeginInvoke(() => Change(node, v => v.Rename(file, name)));
+    }
+
+    private void OnListKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyData == Keys.Delete)
+            DeleteFiles();
+        else if (e.KeyData == Keys.F2)
+            BeginRename();
+        else if (e.KeyData == (Keys.Control | Keys.A))
+            foreach (ListViewItem item in _list.Items)
+                item.Selected = true;
+    }
+
+    // ---- Dragging ----
+
+    private void SetUpDropTargets()
+    {
+        _tree.AllowDrop = _list.AllowDrop = true;
+        _tree.DragOver += (_, e) => OnDragOverVolume(e, VolumeNodeAt(e));
+        _list.DragOver += (_, e) => OnDragOverVolume(e, _tree.SelectedNode);
+        _tree.DragDrop += (_, e) => OnDropOnVolume(e, VolumeNodeAt(e));
+        _list.DragDrop += (_, e) => OnDropOnVolume(e, _tree.SelectedNode);
+    }
+
+    /// <summary>The volume under the mouse. An image with only one volume stands for that volume.</summary>
+    private TreeNode? VolumeNodeAt(DragEventArgs e)
+    {
+        var node = _tree.GetNodeAt(_tree.PointToClient(new Point(e.X, e.Y)));
+        return node is { Parent: null, Nodes.Count: 1 } ? node.Nodes[0] : node;
+    }
+
+    private void OnDragOverVolume(DragEventArgs e, TreeNode? target)
+    {
+        e.Effect = DragDropEffects.None;
+        if (_dragged is var (source, _))
+        {
+            if (target?.Tag is not Volume volume || volume == source)
+                return;
+            if (CanEdit(target))
+                e.Effect = DragDropEffects.Copy;
+            else
+                _status.Text = volume.IsWriteProtected
+                    ? L.T("This disk is write-protected.")
+                    : L.T("To copy files here, first choose Edit → Allow Changes to This Image for this image.");
+        }
+        else if (e.Data?.GetDataPresent(DataFormats.FileDrop) == true)
+            e.Effect = DragDropEffects.Copy;
+    }
+
+    /// <summary>
+    /// Files from another volume are copied. Files from Windows are added when they are dropped on a volume
+    /// that may be changed; otherwise they are opened as images.
+    /// </summary>
+    private void OnDropOnVolume(DragEventArgs e, TreeNode? target)
+    {
+        // The work is done later, so that the drag is over before any message is shown
+        if (_dragged is var (source, files))
+        {
+            if (CanEdit(target) && target!.Tag != source)
+                BeginInvoke(() => CopyFiles(source, files, target));
+        }
+        else if (e.Data?.GetData(DataFormats.FileDrop) is string[] paths)
+        {
+            if (CanEdit(target))
+                BeginInvoke(() => AddWindowsFiles(target!, paths));
+            else
+                BeginInvoke(() => OpenImages(paths));
+        }
+    }
+
+    private void CopyFiles(Volume source, List<FileEntry> files, TreeNode target)
+    {
+        var copies = new List<NewFile>();
+        var errors = new List<string>();
+        foreach (var file in files)
+        {
+            try
+            {
+                byte[] contents = source.ReadFile(file);
+                copies.Add(new NewFile(file.Name, file.Kind, () => contents, file.Date));
+            }
+            catch (InvalidDataException ex)
+            {
+                errors.Add($"{file.Name}: {ex.Message}");
+            }
+        }
+        AddFiles(target, copies, errors);
+    }
+}

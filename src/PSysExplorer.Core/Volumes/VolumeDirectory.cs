@@ -39,8 +39,8 @@ public sealed class VolumeDirectory
 {
     public const int FirstBlock = 2;
     public const int Size = 2048;
-    private const int EntrySize = 26;
-    private const int MaxFiles = 77;
+    internal const int EntrySize = 26;
+    public const int MaxFiles = 77;
 
     private VolumeDirectory(string name, int endBlock, int blockCount, DateOnly? date, bool bigEndian, IReadOnlyList<FileEntry> files)
     {
@@ -62,7 +62,6 @@ public sealed class VolumeDirectory
     public IReadOnlyList<FileEntry> Files { get; }
 
     public bool HasDuplicate => EndBlock == 10;
-    public int FreeBlocks => BlockCount - EndBlock - Files.Sum(f => f.BlockCount);
 
     /// <summary>Returns null unless everything reads correctly as a directory.</summary>
     public static VolumeDirectory? TryParse(ReadOnlySpan<byte> d)
@@ -106,6 +105,18 @@ public sealed class VolumeDirectory
             return null;
         year += year < 70 ? 2000 : 1900;
         return day >= 1 && day <= DateTime.DaysInMonth(year, month) ? new DateOnly(year, month, day) : null;
+    }
+
+    /// <summary>The opposite of <see cref="ParseDate"/>; 0 (no date) when the year does not fit.</summary>
+    public static int DateWord(DateOnly? date) =>
+        date is { Year: >= 1970 and < 2070 } d ? d.Month | (d.Day << 4) | (d.Year % 100 << 9) : 0;
+
+    internal static void SetWord(Span<byte> s, int offset, int value, bool bigEndian)
+    {
+        if (bigEndian)
+            BinaryPrimitives.WriteUInt16BigEndian(s[offset..], (ushort)value);
+        else
+            BinaryPrimitives.WriteUInt16LittleEndian(s[offset..], (ushort)value);
     }
 
     internal static int Word(ReadOnlySpan<byte> s, int offset, bool bigEndian) =>

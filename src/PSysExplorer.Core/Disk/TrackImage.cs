@@ -70,6 +70,9 @@ public sealed class TrackImage : IBlockImage
     public void ReadBlock(int block, Span<byte> destination) =>
         FileBytes.AsSpan(Offset(block), SectorSize).CopyTo(destination);
 
+    public void WriteBlock(int block, ReadOnlySpan<byte> source) =>
+        source[..SectorSize].CopyTo(FileBytes.AsSpan(Offset(block)));
+
     private int Offset(int block)
     {
         if (block < 0 || block >= BlockCount)

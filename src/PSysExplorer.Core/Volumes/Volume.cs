@@ -2,16 +2,32 @@ using PSysExplorer.Core.Disk;
 
 namespace PSysExplorer.Core.Volumes;
 
-/// <summary>A p-System volume in a disk image.</summary>
-/// <param name="DiskLabel">Which disk it is on, in formats with several disks in one file.</param>
-public sealed record Volume(IBlockImage Image, VolumeDirectory Directory, string? DiskLabel)
+/// <summary>
+/// A p-System volume in a disk image.
+/// The methods that change it (in Volume.Editing.cs) are to be called inside <see cref="DiskImageFile.Change"/>.
+/// </summary>
+public sealed partial class Volume(IBlockImage image, VolumeDirectory directory, string? diskLabel, bool isWriteProtected = false)
 {
-    public static Volume? TryOpen(IBlockImage image, string? diskLabel)
+    public IBlockImage Image { get; } = image;
+    public VolumeDirectory Directory { get; private set; } = directory;
+
+    /// <summary>Which disk it is on, in formats with several disks in one file.</summary>
+    public string? DiskLabel { get; } = diskLabel;
+
+    /// <summary>The image says that the disk is write-protected.</summary>
+    public bool IsWriteProtected { get; } = isWriteProtected;
+
+    /// <summary>The end of the blocks that can be used: some volumes claim more blocks than the image has.</summary>
+    private int UsableEnd => Math.Min(Directory.BlockCount, Image.BlockCount);
+
+    public int FreeBlocks => Gaps(Directory.Files).Sum(g => g.Length);
+
+    public static Volume? TryOpen(IBlockImage image, string? diskLabel, bool isWriteProtected = false)
     {
         if (image.BlockCount < VolumeDirectory.FirstBlock + 4)
             return null;
         var directory = VolumeDirectory.TryParse(image.ReadBlocks(VolumeDirectory.FirstBlock, 4));
-        return directory == null ? null : new Volume(image, directory, diskLabel);
+        return directory == null ? null : new Volume(image, directory, diskLabel, isWriteProtected);
     }
 
     /// <summary>The contents of a file, without the unused end of the last block.</summary>

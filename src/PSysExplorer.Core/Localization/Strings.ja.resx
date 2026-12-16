@@ -5,7 +5,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="&amp;Close Image" xml:space="preserve"><value>イメージを閉じる(&amp;C)</value></data>
-  <data name="&amp;Convert text files when extracting" xml:space="preserve"><value>取り出すときにテキストファイルを変換する(&amp;C)</value></data>
   <data name="&amp;Details" xml:space="preserve"><value>詳細(&amp;D)</value></data>
   <data name="&amp;Extract..." xml:space="preserve"><value>取り出す(&amp;E)...</value></data>
   <data name="&amp;File" xml:space="preserve"><value>ファイル(&amp;F)</value></data>
@@ -54,4 +53,38 @@
   <data name="{0} files, {1} of {2} blocks free" xml:space="preserve"><value>ファイル {0} 個、空き {1} / {2} ブロック</value></data>
   <data name="{0} volumes" xml:space="preserve"><value>ボリューム {0} 個</value></data>
   <data name="{0}, from byte {1}" xml:space="preserve"><value>{0}、{1} バイト目から</value></data>
+  <data name="&amp;Convert text files to and from Windows" xml:space="preserve"><value>Windows との間でテキストファイルを変換する(&amp;C)</value></data>
+  <data name="&amp;Edit" xml:space="preserve"><value>編集(&amp;E)</value></data>
+  <data name="&amp;Allow Changes to This Image" xml:space="preserve"><value>このイメージの変更を許可(&amp;A)</value></data>
+  <data name="Add &amp;Files..." xml:space="preserve"><value>ファイルを追加(&amp;F)...</value></data>
+  <data name="&amp;Rename" xml:space="preserve"><value>名前の変更(&amp;R)</value></data>
+  <data name="&amp;Delete" xml:space="preserve"><value>削除(&amp;D)</value></data>
+  <data name="&amp;Krunch (Join Free Space)..." xml:space="preserve"><value>Krunch(空きをまとめる)(&amp;K)...</value></data>
+  <data name="The image file is read-only." xml:space="preserve"><value>イメージファイルが読み取り専用です。</value></data>
+  <data name="[changes allowed]" xml:space="preserve"><value>[変更可]</value></data>
+  <data name="This disk is write-protected." xml:space="preserve"><value>このディスクは書き込み禁止です。</value></data>
+  <data name="Changes are saved at once. A backup of the image is made before the first one." xml:space="preserve"><value>変更はすぐに保存されます。最初の変更の前に、イメージのバックアップを作ります。</value></data>
+  <data name="The image was not changed." xml:space="preserve"><value>イメージは変更していません。</value></data>
+  <data name="{0} already has a file named {1}. Replace it?" xml:space="preserve"><value>{0} には {1} という名前のファイルが既にあります。置き換えますか?</value></data>
+  <data name="{0} files were copied to {1}" xml:space="preserve"><value>{0} 個のファイルを {1} にコピーしました</value></data>
+  <data name="Some files could not be copied:" xml:space="preserve"><value>コピーできないファイルがありました:</value></data>
+  <data name="Delete {0} files from {1}?" xml:space="preserve"><value>{0} 個のファイルを {1} から削除しますか?</value></data>
+  <data name="Move all files together so that the free space is in one piece?&#10;&#10;A disk that starts up by itself may stop working if it expects a file at a fixed place." xml:space="preserve"><value>ファイルを詰めて並べ直し、空き領域を 1 つにまとめますか?
+
+自動で起動するディスクは、ファイルが決まった場所にあることを前提にしていると、動かなくなることがあります。</value></data>
+  <data name="To copy files here, first choose Edit → Allow Changes to This Image for this image." xml:space="preserve"><value>ここにコピーするには、先にこのイメージで「編集 → このイメージの変更を許可」を選んでください。</value></data>
+  <data name="Skip" xml:space="preserve"><value>とばす</value></data>
+  <data name="{0} is not a name that the p-System allows.&#10;Choose a name of up to 15 letters, digits and signs:" xml:space="preserve"><value>{0} は p-System では使えない名前です。
+15 文字までの英数字と記号で名前を付けてください:</value></data>
+  <data name="The p-System cannot hold an empty file." xml:space="preserve"><value>p-System には空のファイルを置けません。</value></data>
+  <data name="The file name is not allowed." xml:space="preserve"><value>使えないファイル名です。</value></data>
+  <data name="There is already a file with this name." xml:space="preserve"><value>同じ名前のファイルが既にあります。</value></data>
+  <data name="The directory is full ({0} files)." xml:space="preserve"><value>ディレクトリがいっぱいです({0} ファイルまで)。</value></data>
+  <data name="{0} blocks are needed, but the free space is divided into smaller pieces. Krunch joins them." xml:space="preserve"><value>{0} ブロック必要ですが、空き領域が細切れになっています。Krunch でまとめられます。</value></data>
+  <data name="Not enough free space: {0} blocks are needed and {1} are free." xml:space="preserve"><value>空きが足りません: {0} ブロック必要ですが、空きは {1} ブロックです。</value></data>
+  <data name="After this change the volume {0}: could not be recognized when the image is opened again, so nothing was changed." xml:space="preserve"><value>この変更をすると、次にイメージを開いたときにボリューム {0}: を正しく判別できなくなるため、変更しませんでした。</value></data>
+  <data name="The image file was changed by another program. Close the image and open it again." xml:space="preserve"><value>イメージファイルがほかのプログラムで変更されています。イメージを閉じて開き直してください。</value></data>
+  <data name="Line {0} has a character that a .TEXT file cannot hold." xml:space="preserve"><value>{0} 行目に .TEXT ファイルでは使えない文字があります。</value></data>
+  <data name="Line {0} is too long for a .TEXT file." xml:space="preserve"><value>{0} 行目が .TEXT ファイルには長すぎます。</value></data>
+  <data name="The file is too large for a p-System volume." xml:space="preserve"><value>p-System のボリュームには大きすぎるファイルです。</value></data>
 </root>

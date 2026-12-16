@@ -132,7 +132,7 @@ public class DiskImageTests(ITestOutputHelper output)
                 problems.Add($"{name}: no volume");
             foreach (var v in volumes)
             {
-                output.WriteLine($"{name} | {v.DiskLabel} | {v.Image.FormatName} | {v.Directory.Name} {v.Directory.Date:yyyy-MM-dd} | {v.Directory.BlockCount} blocks, {v.Directory.FreeBlocks} free | code {v.CodeFileScore()}");
+                output.WriteLine($"{name} | {v.DiskLabel} | {v.Image.FormatName} | {v.Directory.Name} {v.Directory.Date:yyyy-MM-dd} | {v.Directory.BlockCount} blocks, {v.FreeBlocks} free | code {v.CodeFileScore()}");
                 foreach (var f in v.Directory.Files)
                 {
                     output.WriteLine($"    {f.Name,-15} {f.Kind,-8} {f.Size,7} {f.Date:yyyy-MM-dd} {f.FirstBlock}-{f.EndBlock - 1}");

@@ -6,10 +6,10 @@ namespace PSysExplorer;
 /// <summary>
 /// The main window: disk images and their volumes on the left, the files on the right, and a preview below them.
 /// </summary>
-internal sealed class MainForm : Form
+internal sealed partial class MainForm : Form
 {
     private readonly TreeView _tree = new() { Dock = DockStyle.Fill, HideSelection = false, ShowNodeToolTips = true };
-    private readonly ListView _list = new() { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false };
+    private readonly ListView _list = new() { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, LabelEdit = true };
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
     private readonly TabPage _textPage = new(L.T("Text"));
     private readonly TabPage _hexPage = new(L.T("Hex"));
@@ -21,12 +21,11 @@ internal sealed class MainForm : Form
     /// <summary>A plain label: a StatusStrip hides text that it thinks does not fit.</summary>
     private readonly Label _status = new() { Dock = DockStyle.Bottom, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, UseMnemonic = false };
 
-    private readonly ToolStripMenuItem _convertText = new(L.T("&Convert text files when extracting")) { Checked = true, CheckOnClick = true };
+    private readonly ToolStripMenuItem _convertText = new(L.T("&Convert text files to and from Windows")) { Checked = true, CheckOnClick = true };
 
     private readonly string[] _startFiles;
     private int _sortColumn = -1;
     private bool _sortDescending;
-    private bool _draggingOut;
 
     /// <summary>Files dragged to other programs are put here first. Deleted when the program ends.</summary>
     private string? _dragFolder;
@@ -65,14 +64,24 @@ internal sealed class MainForm : Form
 
         var context = new ContextMenuStrip();
         context.Items.Add(L.T("&Extract..."), null, (_, _) => ExtractFiles());
-        context.Opening += (_, e) => e.Cancel = CurrentVolume == null;
+        context.Items.Add(new ToolStripSeparator());
+        AddEditItems(context.Items);
+        context.Opening += (_, e) =>
+        {
+            e.Cancel = CurrentVolume == null;
+            UpdateEditItems(context.Items);
+        };
         _list.ContextMenuStrip = context;
+        SetUpDropTargets();
 
         _tree.AfterSelect += (_, _) => ShowFiles();
         _list.SelectedIndexChanged += (_, _) => ShowPreview();
         _list.ItemActivate += (_, _) => OpenVolumeItem();
         _list.ColumnClick += (_, e) => SortBy(e.Column);
         _list.ItemDrag += (_, _) => DragFilesOut();
+        _list.KeyDown += OnListKeyDown;
+        _list.BeforeLabelEdit += (_, e) => e.CancelEdit = !CanEditCurrent;
+        _list.AfterLabelEdit += OnAfterLabelEdit;
         ShowFiles();
     }
 
@@ -143,7 +152,7 @@ internal sealed class MainForm : Form
         options.DropDownItems.Add(_convertText);
 
         var menu = new MenuStrip();
-        menu.Items.AddRange([file, view, options]);
+        menu.Items.AddRange([file, BuildEditMenu(), view, options]);
         return menu;
     }
 
@@ -271,7 +280,7 @@ internal sealed class MainForm : Form
     }
 
     private static string VolumeSummary(Volume volume) =>
-        L.F("{0} files, {1} of {2} blocks free", volume.Directory.Files.Count, volume.Directory.FreeBlocks, volume.Directory.BlockCount)
+        L.F("{0} files, {1} of {2} blocks free", volume.Directory.Files.Count, volume.FreeBlocks, volume.Directory.BlockCount)
         + $"  |  {volume.Image.FormatName}";
 
     private ListViewItem AddRow(string name, string icon, object tag, string type, long size, DateOnly? date, string blocks)
@@ -322,6 +331,9 @@ internal sealed class MainForm : Form
     }
 
     // ---- Preview ----
+
+    /// <summary>Whether the preview may be replaced now.</summary>
+    private bool LeavePreview() => true;
 
     private void ShowPreview()
     {
@@ -405,14 +417,14 @@ internal sealed class MainForm : Form
         var paths = Extract(volume, files, folder);
         if (paths.Count == 0)
             return;
-        _draggingOut = true;
+        _dragged = (volume, files);
         try
         {
             _list.DoDragDrop(new DataObject(DataFormats.FileDrop, paths.ToArray()), DragDropEffects.Copy);
         }
         finally
         {
-            _draggingOut = false;
+            _dragged = null;
         }
     }
 
@@ -421,14 +433,14 @@ internal sealed class MainForm : Form
     protected override void OnDragEnter(DragEventArgs e)
     {
         base.OnDragEnter(e);
-        if (!_draggingOut && e.Data?.GetDataPresent(DataFormats.FileDrop) == true)
+        if (_dragged == null && e.Data?.GetDataPresent(DataFormats.FileDrop) == true)
             e.Effect = DragDropEffects.Copy;
     }
 
     protected override void OnDragDrop(DragEventArgs e)
     {
         base.OnDragDrop(e);
-        if (!_draggingOut && e.Data?.GetData(DataFormats.FileDrop) is string[] paths)
+        if (_dragged == null && e.Data?.GetData(DataFormats.FileDrop) is string[] paths)
             BeginInvoke(() => OpenImages(paths)); // Let the other program finish the drop first
     }
 }

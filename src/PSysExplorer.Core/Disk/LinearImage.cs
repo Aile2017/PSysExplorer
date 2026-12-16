@@ -18,10 +18,14 @@ public sealed class LinearImage : IBlockImage
     public int BaseOffset { get; }
     public int BlockCount => (_bytes.Length - BaseOffset) / BlockImageExtensions.BlockSize;
 
-    public void ReadBlock(int block, Span<byte> destination)
+    public void ReadBlock(int block, Span<byte> destination) => Block(block).CopyTo(destination);
+
+    public void WriteBlock(int block, ReadOnlySpan<byte> source) => source.CopyTo(Block(block));
+
+    private Span<byte> Block(int block)
     {
         if (block < 0 || block >= BlockCount)
             throw new ArgumentOutOfRangeException(nameof(block));
-        _bytes.AsSpan(BaseOffset + block * BlockImageExtensions.BlockSize, BlockImageExtensions.BlockSize).CopyTo(destination);
+        return _bytes.AsSpan(BaseOffset + block * BlockImageExtensions.BlockSize, BlockImageExtensions.BlockSize);
     }
 }

@@ -16,7 +16,7 @@ public class VolumeTests
         var d = volume.Directory;
         Assert.Equal(bigEndian, d.IsBigEndian);
         Assert.Equal("DISK1", d.Name);
-        Assert.Equal(300 - 6 - 3, d.FreeBlocks);
+        Assert.Equal(300 - 6 - 3, volume.FreeBlocks);
         Assert.Equal(new FileEntry("A.DATA", FileKind.Data, 6, 8, 188, new DateOnly(1987, 3, 14)), d.Files[0]);
         Assert.Equal(700, volume.ReadFile(d.Files[0]).Length);
         Assert.Equal(512, d.Files[1].Size);
