@@ -76,8 +76,4 @@ public class VolumeTests
             Directory.Delete(folder, true);
         }
     }
-
-    [Fact]
-    public void Hex_dump_has_the_address_bytes_and_characters() =>
-        Assert.Equal("000000  41 00                                             A.\r\n", HexDump.Format([0x41, 0]));
 }

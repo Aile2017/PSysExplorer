@@ -87,4 +87,7 @@
   <data name="Line {0} has a character that a .TEXT file cannot hold." xml:space="preserve"><value>{0} 行目に .TEXT ファイルでは使えない文字があります。</value></data>
   <data name="Line {0} is too long for a .TEXT file." xml:space="preserve"><value>{0} 行目が .TEXT ファイルには長すぎます。</value></data>
   <data name="The file is too large for a p-System volume." xml:space="preserve"><value>p-System のボリュームには大きすぎるファイルです。</value></data>
+  <data name="&amp;Save Hex Changes" xml:space="preserve"><value>16 進の変更を保存(&amp;S)</value></data>
+  <data name="{0} was saved" xml:space="preserve"><value>{0} を保存しました</value></data>
+  <data name="Save the changes to {0}?" xml:space="preserve"><value>{0} への変更を保存しますか?</value></data>
 </root>

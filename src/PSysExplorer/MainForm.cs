@@ -14,7 +14,7 @@ internal sealed partial class MainForm : Form
     private readonly TabPage _textPage = new(L.T("Text"));
     private readonly TabPage _hexPage = new(L.T("Hex"));
     private readonly TextBox _text = PreviewBox();
-    private readonly TextBox _hex = PreviewBox();
+    private readonly HexBox _hex = new() { Dock = DockStyle.Fill };
     private readonly SplitContainer _mainSplit = new() { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1 };
     private readonly SplitContainer _rightSplit = new() { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
 
@@ -24,6 +24,7 @@ internal sealed partial class MainForm : Form
     private readonly ToolStripMenuItem _convertText = new(L.T("&Convert text files to and from Windows")) { Checked = true, CheckOnClick = true };
 
     private readonly string[] _startFiles;
+    private (TreeNode VolumeNode, FileEntry File)? _previewed;
     private int _sortColumn = -1;
     private bool _sortDescending;
 
@@ -80,6 +81,7 @@ internal sealed partial class MainForm : Form
         _list.ColumnClick += (_, e) => SortBy(e.Column);
         _list.ItemDrag += (_, _) => DragFilesOut();
         _list.KeyDown += OnListKeyDown;
+        _hex.ModifiedChanged += (_, _) => _hexPage.Text = L.T("Hex") + (_hex.Modified ? " *" : "");
         _list.BeforeLabelEdit += (_, e) => e.CancelEdit = !CanEditCurrent;
         _list.AfterLabelEdit += OnAfterLabelEdit;
         ShowFiles();
@@ -169,6 +171,12 @@ internal sealed partial class MainForm : Form
         OpenImages(_startFiles);
     }
 
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        e.Cancel |= !LeavePreview();
+    }
+
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         base.OnFormClosed(e);
@@ -240,7 +248,7 @@ internal sealed partial class MainForm : Form
     private void CloseImage()
     {
         var node = _tree.SelectedNode;
-        if (node == null)
+        if (node == null || !LeavePreview())
             return;
         (node.Parent ?? node).Remove();
         ShowFiles(); // AfterSelect does not come when the last node goes
@@ -332,15 +340,24 @@ internal sealed partial class MainForm : Form
 
     // ---- Preview ----
 
-    /// <summary>Whether the preview may be replaced now.</summary>
-    private bool LeavePreview() => true;
-
     private void ShowPreview()
     {
+        if (_hex.Modified)
+        {
+            // Asked later, because a message in the middle of a mouse click would disturb the list
+            BeginInvoke(() =>
+            {
+                while (!LeavePreview(canCancel: false)) { }
+                ShowPreview();
+            });
+            return;
+        }
         var file = _list.SelectedItems.Count == 1 ? _list.SelectedItems[0].Tag as FileEntry : null;
+        _previewed = null;
         _tabs.TabPages.Clear();
         _text.Clear();
-        _hex.Clear();
+        _hex.ReadOnly = true;
+        _hex.SetData([]);
         if (file == null || CurrentVolume is not Volume volume)
             return;
         try
@@ -351,11 +368,13 @@ internal sealed partial class MainForm : Form
                 _text.Text = TextFile.Decode(bytes);
                 _tabs.TabPages.Add(_textPage);
             }
-            _hex.Text = HexDump.Format(bytes);
+            _hex.SetData(bytes);
+            _hex.ReadOnly = !CanEditCurrent;
+            _previewed = (_tree.SelectedNode!, file);
         }
         catch (InvalidDataException ex)
         {
-            _hex.Text = ex.Message;
+            _hex.SetData([], ex.Message);
         }
         _tabs.TabPages.Add(_hexPage);
     }

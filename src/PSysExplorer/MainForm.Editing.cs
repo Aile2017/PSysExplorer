@@ -21,8 +21,16 @@ internal sealed partial class MainForm
     private ToolStripMenuItem BuildEditMenu()
     {
         var edit = new ToolStripMenuItem(L.T("&Edit"));
+        edit.DropDownItems.Add(new ToolStripMenuItem(L.T("&Save Hex Changes"), null, (_, _) => SaveHexChanges(), Keys.Control | Keys.S) { Name = "save" });
+        edit.DropDownItems.Add(new ToolStripSeparator());
         AddEditItems(edit.DropDownItems);
-        edit.DropDownOpening += (_, _) => UpdateEditItems(edit.DropDownItems);
+        edit.DropDownOpening += (_, _) =>
+        {
+            UpdateEditItems(edit.DropDownItems);
+            edit.DropDownItems["save"]!.Enabled = _hex.Modified;
+        };
+        // The shortcut key must work again after the menu closes
+        edit.DropDownClosed += (_, _) => edit.DropDownItems["save"]!.Enabled = true;
         return edit;
     }
 
@@ -81,19 +89,60 @@ internal sealed partial class MainForm
     /// <returns>Whether it worked.</returns>
     private bool Change(TreeNode volumeNode, Action<Volume> change)
     {
-        bool done = false;
+        if (!LeavePreview())
+            return false;
+        bool done = TryChange(volumeNode, change);
+        if (_tree.SelectedNode == volumeNode)
+            ShowFiles();
+        return done;
+    }
+
+    private bool TryChange(TreeNode volumeNode, Action<Volume> change)
+    {
         try
         {
             ImageOf(volumeNode)!.Change(() => change((Volume)volumeNode.Tag!));
-            done = true;
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             ShowWarning($"{L.T("The image was not changed.")}\n\n{ex.Message}");
+            return false;
         }
-        if (_tree.SelectedNode == volumeNode)
-            ShowFiles();
-        return done;
+    }
+
+    private bool SaveHexChanges()
+    {
+        if (!_hex.Modified || _previewed is not var (node, file))
+            return true;
+        byte[] bytes = _hex.GetData();
+        if (!TryChange(node, v => v.Overwrite(file, bytes)))
+            return false;
+        _hex.AcceptChanges();
+        if (file.IsText)
+            _text.Text = TextFile.Decode(bytes);
+        _status.Text = L.F("{0} was saved", file.Name);
+        return true;
+    }
+
+    /// <summary>Asks what to do with hex changes that are not saved yet.</summary>
+    /// <returns>Whether the preview may be replaced.</returns>
+    private bool LeavePreview(bool canCancel = true)
+    {
+        if (!_hex.Modified || _previewed is not var (_, file))
+            return true;
+        switch (MessageBox.Show(this, L.F("Save the changes to {0}?", file.Name), Text,
+            canCancel ? MessageBoxButtons.YesNoCancel : MessageBoxButtons.YesNo, MessageBoxIcon.Question))
+        {
+            case DialogResult.Yes:
+                return SaveHexChanges();
+            case DialogResult.No:
+                _hex.SetData([]);
+                ShowPreview();
+                return true;
+            default:
+                return false;
+        }
     }
 
     private void ShowWarning(string message) =>
@@ -193,7 +242,7 @@ internal sealed partial class MainForm
 
     private void Krunch()
     {
-        if (CanEditCurrent && LeavePreview() && MessageBox.Show(this,
+        if (CanEditCurrent && MessageBox.Show(this,
             L.T("Move all files together so that the free space is in one piece?\n\nA disk that starts up by itself may stop working if it expects a file at a fixed place."),
             Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.OK)
             Change(_tree.SelectedNode!, v => v.Krunch());
