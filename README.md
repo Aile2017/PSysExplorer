@@ -40,6 +40,7 @@ Select the image and choose Edit → Allow Changes to This Image. Then you can:
 
 Each change is saved at once, except in the hex view. Before the first one, the image is copied to `<name>.bak_<date>_<time>` in the same folder.
 A file needs free blocks in one piece, and a volume holds at most 77 files.
+An image cannot be changed when the order of its blocks is not certain: some sizes have more than one layout, and only code files on the disk show which one is used.
 Changes are refused when the D88 header says that the disk is write-protected, when another program has changed the image file, and when the image could no longer be recognized afterwards.
 
 A disk that can be read here does not always work in its machine after a change: some programs expect files at fixed places.

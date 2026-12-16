@@ -62,6 +62,25 @@ public class DiskImageTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Layouts_that_nothing_tells_apart_are_uncertain()
+    {
+        var volume = Assert.Single(DiskImageFile.FindVolumes(new TestVolume(640).Add("A.DATA", 5, new byte[9000]).Bytes));
+        Assert.True(volume.IsLayoutUncertain);
+        Assert.Throws<InvalidDataException>(() => volume.Delete(volume.Directory.Files));
+        // Only one layout is known for this size
+        Assert.False(Assert.Single(DiskImageFile.FindVolumes(new TestVolume(650).Add("A.DATA", 5, new byte[9000]).Bytes)).IsLayoutUncertain);
+    }
+
+    [Fact]
+    public void D88_tracks_that_lie_over_each_other_are_not_accepted()
+    {
+        byte[] disk = D88("X", new byte[8192]);
+        for (int t = 0; t < 164; t++)
+            BinaryPrimitives.WriteInt32LittleEndian(disk.AsSpan(0x20 + t * 4), 0x2B0);
+        Assert.Null(D88Disk.TryParse(disk));
+    }
+
+    [Fact]
     public void Reads_Apple_II_images_in_both_sector_orders()
     {
         byte[] linear = Sample(280).Bytes;
@@ -130,6 +149,8 @@ public class DiskImageTests(ITestOutputHelper output)
             var volumes = DiskImageFile.FindVolumes(File.ReadAllBytes(path));
             if (volumes.Count == 0)
                 problems.Add($"{name}: no volume");
+            if (volumes.Any(v => v.IsLayoutUncertain))
+                problems.Add($"{name}: uncertain layout");
             foreach (var v in volumes)
             {
                 output.WriteLine($"{name} | {v.DiskLabel} | {v.Image.FormatName} | {v.Directory.Name} {v.Directory.Date:yyyy-MM-dd} | {v.Directory.BlockCount} blocks, {v.FreeBlocks} free | code {v.CodeFileScore()}");
@@ -143,6 +164,6 @@ public class DiskImageTests(ITestOutputHelper output)
             }
         }
         output.WriteLine(string.Join("\n", problems));
-        Assert.DoesNotContain(problems, p => p.Contains("cut off"));
+        Assert.DoesNotContain(problems, p => p.Contains("cut off") || p.Contains("uncertain"));
     }
 }

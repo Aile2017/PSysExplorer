@@ -76,7 +76,7 @@ public sealed class DiskImageFile
         var found = FindVolumes(_bytes);
         foreach (var v in Volumes)
         {
-            if (!found.Any(f => f.Image.FormatName == v.Image.FormatName && f.DiskLabel == v.DiskLabel
+            if (!found.Any(f => !f.IsLayoutUncertain && f.Image.FormatName == v.Image.FormatName && f.DiskLabel == v.DiskLabel
                 && f.Directory.Name == v.Directory.Name && f.Directory.Files.SequenceEqual(v.Directory.Files)))
                 throw new InvalidDataException(L.F("After this change the volume {0}: could not be recognized when the image is opened again, so nothing was changed.", v.Directory.Name));
         }
@@ -152,12 +152,17 @@ public sealed class DiskImageFile
     {
         // Two layouts can share the track that holds the directory, so the files decide between them.
         // MaxBy takes the first of equals, that is, the most likely layout.
-        var best = layouts
+        var candidates = layouts
             .Select(image => Volume.TryOpen(image, diskLabel, writeProtected))
             .OfType<Volume>()
-            .MaxBy(v => v.CodeFileScore());
-        if (best != null)
-            return [best];
+            .Select(v => (Volume: v, Score: v.CodeFileScore()))
+            .ToList();
+        if (candidates.Count > 0)
+        {
+            var best = candidates.MaxBy(c => c.Score);
+            best.Volume.IsLayoutUncertain = candidates.Count(c => c.Score == best.Score) > 1;
+            return [best.Volume];
+        }
 
         var found = ScanForVolumes(data, imageAt, diskLabel, writeProtected);
         // Reused disks keep old directories whose files have been overwritten. They are left out,

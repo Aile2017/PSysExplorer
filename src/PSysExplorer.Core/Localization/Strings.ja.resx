@@ -116,4 +116,5 @@
   <data name="Boot block" xml:space="preserve"><value>起動ブロック</value></data>
   <data name="Directory" xml:space="preserve"><value>ディレクトリ</value></data>
   <data name="All bytes are {0} (hex)" xml:space="preserve"><value>全バイトが {0}(16 進)</value></data>
+  <data name="The order of the blocks in this image is not certain, because no code file shows it. To avoid damage it cannot be changed." xml:space="preserve"><value>このイメージはブロックの並び順を確定できません(判断の手がかりになるコードファイルがないため)。壊すおそれがあるので、変更できません。</value></data>
 </root>

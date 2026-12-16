@@ -15,7 +15,7 @@ internal sealed partial class MainForm
     private static DiskImageFile? ImageOf(TreeNode? node) => (node?.Parent ?? node)?.Tag as DiskImageFile;
 
     private static bool CanEdit(TreeNode? node) =>
-        node?.Tag is Volume { IsWriteProtected: false } && ImageOf(node)!.IsEditable;
+        node?.Tag is Volume { IsWriteProtected: false, IsLayoutUncertain: false } && ImageOf(node)!.IsEditable;
 
     private bool CanEditCurrent => CanEdit(_tree.SelectedNode);
 
@@ -69,9 +69,9 @@ internal sealed partial class MainForm
         var node = _tree.SelectedNode;
         if (ImageOf(node) is not DiskImageFile image || !LeavePreview())
             return;
-        if (!image.IsEditable && File.GetAttributes(image.FilePath).HasFlag(FileAttributes.ReadOnly))
+        if (!image.IsEditable && WhyNotEditable(image) is string reason)
         {
-            ShowWarning(L.T("The image file is read-only."));
+            ShowWarning(reason);
             return;
         }
         image.IsEditable = !image.IsEditable;
@@ -82,6 +82,20 @@ internal sealed partial class MainForm
             _status.Text = node.Tag is Volume { IsWriteProtected: true }
                 ? L.T("This disk is write-protected.")
                 : L.T("Changes are saved at once. A backup of the image is made before the first one.");
+    }
+
+    private static string? WhyNotEditable(DiskImageFile image)
+    {
+        if (image.Volumes.Any(v => v.IsLayoutUncertain))
+            return L.T("The order of the blocks in this image is not certain, because no code file shows it. To avoid damage it cannot be changed.");
+        try
+        {
+            return File.GetAttributes(image.FilePath).HasFlag(FileAttributes.ReadOnly) ? L.T("The image file is read-only.") : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ex.Message; // for example, the file was deleted
+        }
     }
 
     // ---- Changes ----
@@ -120,13 +134,15 @@ internal sealed partial class MainForm
         if (!TryChange(node, v => v.Overwrite(file, bytes)))
             return false;
         _hex.AcceptChanges();
+        _status.Text = L.F("{0} was saved", file.Name);
+        if (_tree.SelectedNode != node)
+            return true; // another volume is shown by now
         _map.ShowMap(BlockMap.Create((Volume)node.Tag!));
         _map.SelectFiles([file]);
         if (file.IsText)
             _text.Text = TextFile.Decode(bytes);
         if (_tabs.TabPages.Contains(_codePage))
             _code.ShowCode(CodeFile.TryParse(bytes, ((Volume)node.Tag!).Directory.IsBigEndian));
-        _status.Text = L.F("{0} was saved", file.Name);
         return true;
     }
 
@@ -177,7 +193,7 @@ internal sealed partial class MainForm
                         continue;
                     name = chosen;
                 }
-                files.Add(new NewFile(name, file.Kind, () => file.Contents, file.Date));
+                files.Add(new NewFile(name, FileImporter.KindOf(name), () => file.Contents, file.Date));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {

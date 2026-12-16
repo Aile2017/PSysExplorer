@@ -13,6 +13,9 @@ public static class FileImporter
     public static ImportedFile Read(string path, bool convertText)
     {
         string name = Path.GetFileName(path).ToUpperInvariant();
+        // No p-System volume is larger than 65535 blocks
+        if (new FileInfo(path).Length > 65535 * 512)
+            throw new InvalidDataException(L.T("The file is too large for a p-System volume."));
         byte[] contents;
         if (convertText && name.EndsWith(".TXT"))
         {
@@ -23,16 +26,13 @@ public static class FileImporter
         }
         else
         {
-            // No p-System volume is larger than 65535 blocks
-            if (new FileInfo(path).Length > 65535 * 512)
-                throw new InvalidDataException(L.T("The file is too large for a p-System volume."));
             contents = File.ReadAllBytes(path);
         }
         return new ImportedFile(name, KindOf(name), contents, DateOnly.FromDateTime(File.GetLastWriteTime(path)));
     }
 
     /// <summary>The p-System takes the type from the end of the name, and makes a data file of anything else.</summary>
-    private static FileKind KindOf(string name) => Path.GetExtension(name) switch
+    public static FileKind KindOf(string name) => Path.GetExtension(name) switch
     {
         ".CODE" => FileKind.Code,
         ".TEXT" => FileKind.Text,

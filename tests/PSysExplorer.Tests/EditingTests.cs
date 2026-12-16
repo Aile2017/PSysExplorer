@@ -101,6 +101,20 @@ public sealed class EditingTests : IDisposable
     }
 
     [Fact]
+    public void A_replaced_file_stays_in_its_place_if_it_fits()
+    {
+        var image = Open(ThreeFiles().Bytes); // A:6-7 B:8-10 C:11-12
+        var v = image.Volumes[0];
+        image.Change(() => v.Delete([v.Find("A")!]));
+        image.Change(() => v.Add("B", FileKind.Data, Filled(600, 4), null, true));
+        Assert.Equal("B:8-9 C:11-12", Layout(v));
+        image.Change(() => v.Add("B", FileKind.Data, Filled(2000, 5), null, true));
+        Assert.Equal("B:6-9 C:11-12", Layout(v));
+        Assert.Equal(Filled(2000, 5), v.ReadFile(v.Find("B")!));
+        Assert.Equal(Filled(600, 3), v.ReadFile(v.Find("C")!));
+    }
+
+    [Fact]
     public void Blocks_that_the_image_does_not_have_are_not_free()
     {
         var bytes = ThreeFiles().Bytes[..(20 * 512)];
@@ -223,6 +237,22 @@ public sealed class EditingTests : IDisposable
         var raw = FileImporter.Read(path, false);
         Assert.Equal(("A.TXT", FileKind.Data, 6), (raw.Name, raw.Kind, raw.Contents.Length));
     }
+
+    [Fact]
+    public void Files_that_are_too_large_are_not_read()
+    {
+        string path = Path.Combine(_folder, "large.txt");
+        using (var file = File.Create(path))
+            file.SetLength(65535 * 512 + 1);
+        Assert.Throws<InvalidDataException>(() => FileImporter.Read(path, true));
+        Assert.Throws<InvalidDataException>(() => FileImporter.Read(path, false));
+    }
+
+    [Theory]
+    [InlineData("A.CODE", FileKind.Code)]
+    [InlineData("A.TEXT", FileKind.Text)]
+    [InlineData("CODE", FileKind.Data)]
+    public void The_name_decides_the_type(string name, FileKind kind) => Assert.Equal(kind, FileImporter.KindOf(name));
 
     /// <summary>
     /// On a copy of every real image: writes back each file and adds and deletes one where there is room.

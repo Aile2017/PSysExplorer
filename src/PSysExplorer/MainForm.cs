@@ -230,7 +230,7 @@ internal sealed partial class MainForm : Form
                     ?? AddImage(DiskImageFile.Open(full));
                 _tree.SelectedNode = node.Nodes[0];
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException)
+            catch (Exception ex) // whatever a damaged image leads to, the other images stay open
             {
                 MessageBox.Show(this, $"{L.F("Could not open {0}", Path.GetFileName(path))}\n\n{ex.Message}", Text,
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);

@@ -80,6 +80,9 @@ public sealed record D88Disk(string Name, string MediaName, bool IsWriteProtecte
                 sectors.Add(new D88Sector(position, diskOffset + sector.Start, sector.Length));
                 position += sector.Length;
             }
+            // Only tracks that lie over each other can hold more than the whole disk
+            if (position > disk.Length)
+                return null;
         }
         if (!any)
             return null;

@@ -35,7 +35,7 @@ public sealed partial class Volume
         return clean.Length == 0 ? "FILE" : clean;
     }
 
-    /// <summary>Adds a file in the first free space that is large enough.</summary>
+    /// <summary>Adds a file in the first free space that is large enough. A replaced file stays in its place if it fits there.</summary>
     /// <param name="replace">Whether a file of the same name may be replaced.</param>
     public void Add(string name, FileKind kind, byte[] contents, DateOnly? date, bool replace)
     {
@@ -53,8 +53,10 @@ public sealed partial class Volume
 
         int blocks = (contents.Length + BlockSize - 1) / BlockSize;
         var gaps = Gaps(others);
-        int index = gaps.FindIndex(g => g.Length >= blocks);
-        if (index < 0)
+        int first = gaps.Where(g => g.Length >= blocks).Select(g => g.Start).FirstOrDefault(-1);
+        if (existing != null && gaps.Any(g => g.Start <= existing.FirstBlock && existing.FirstBlock + blocks <= g.Start + g.Length))
+            first = existing.FirstBlock;
+        if (first < 0)
             throw new InvalidDataException(gaps.Sum(g => g.Length) >= blocks
                 ? L.F("{0} blocks are needed, but the free space is divided into smaller pieces. Krunch joins them.", blocks)
                 : L.F("Not enough free space: {0} blocks are needed and {1} are free.", blocks, gaps.Sum(g => g.Length)));
@@ -62,7 +64,6 @@ public sealed partial class Volume
         var entries = RawEntries();
         if (existing != null)
             entries.RemoveAt(IndexOf(existing));
-        int first = gaps[index].Start;
         var entry = new byte[VolumeDirectory.EntrySize];
         SetWord(entry, 0, first);
         SetWord(entry, 2, first + blocks);
@@ -147,6 +148,8 @@ public sealed partial class Volume
     {
         if (IsWriteProtected)
             throw new InvalidDataException(L.T("This disk is write-protected."));
+        if (IsLayoutUncertain)
+            throw new InvalidDataException(L.T("The order of the blocks in this image is not certain, because no code file shows it. To avoid damage it cannot be changed."));
     }
 
     private byte[] ReadBlocksOf(FileEntry file)

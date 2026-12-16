@@ -18,6 +18,12 @@ public sealed partial class Volume(IBlockImage image, VolumeDirectory directory,
     /// <summary>The image says that the disk is write-protected.</summary>
     public bool IsWriteProtected { get; } = isWriteProtected;
 
+    /// <summary>
+    /// Another way to lay out the blocks fits just as well, so the files may read wrongly.
+    /// Such a volume cannot be changed, because the wrong blocks could be overwritten.
+    /// </summary>
+    public bool IsLayoutUncertain { get; internal set; }
+
     /// <summary>The end of the blocks that can be used: some volumes claim more blocks than the image has.</summary>
     private int UsableEnd => Math.Min(Directory.BlockCount, Image.BlockCount);
 
@@ -40,12 +46,19 @@ public sealed partial class Volume(IBlockImage image, VolumeDirectory directory,
         return Image.ReadBlocks(file.FirstBlock, file.BlockCount)[..file.Size];
     }
 
-    /// <summary>Code files that read correctly minus those that do not: shows whether the blocks are in the right order.</summary>
+    /// <summary>
+    /// Shows whether the blocks are in the right order: a point for each code file that reads correctly and for each
+    /// of its segments with procedures, minus one for each code file that does not. The segments count because
+    /// the beginning of a file can be in the right place in a wrong layout.
+    /// </summary>
     public int CodeFileScore()
     {
         int score = 0;
         foreach (var file in Directory.Files.Where(f => f.Kind == FileKind.Code))
-            score += file.EndBlock <= Image.BlockCount && CodeFile.TryParse(ReadFile(file), Directory.IsBigEndian) != null ? 1 : -1;
+        {
+            var code = file.EndBlock <= Image.BlockCount ? CodeFile.TryParse(ReadFile(file), Directory.IsBigEndian) : null;
+            score += code == null ? -1 : 1 + code.Segments.Count(s => s.Procedures.Count > 0);
+        }
         return score;
     }
 }
