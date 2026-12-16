@@ -10,7 +10,7 @@ https://github.com/Aile2017/PSysExplorer
 対応するイメージ
 ----------------
   生イメージ(ボリュームがディスクの途中から始まるものも可)
-  Apple II 140KB(.dsk・.do・.po)
+  Apple II 140KB(.dsk・.do・.po。.woz は読み取りのみ)
   D88、PC-98 FDI
   PC-DOS 320KB / 640KB
 ディスクイメージは入っていません。

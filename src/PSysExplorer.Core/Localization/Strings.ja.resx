@@ -109,7 +109,7 @@
   <data name="System" xml:space="preserve"><value>システム</value></data>
   <data name="Data and others" xml:space="preserve"><value>データほか</value></data>
   <data name="Free" xml:space="preserve"><value>空き</value></data>
-  <data name="Not in the image" xml:space="preserve"><value>イメージにない</value></data>
+  <data name="Not in the image or damaged" xml:space="preserve"><value>イメージにない・読めない</value></data>
   <data name="All bytes the same (not 00)" xml:space="preserve"><value>全バイトが同じ値(00 以外)</value></data>
   <data name="Block {0}" xml:space="preserve"><value>ブロック {0}</value></data>
   <data name="{0}, block {1} of {2}" xml:space="preserve"><value>{0} の {1} / {2} ブロック目</value></data>
@@ -117,4 +117,6 @@
   <data name="Directory" xml:space="preserve"><value>ディレクトリ</value></data>
   <data name="All bytes are {0} (hex)" xml:space="preserve"><value>全バイトが {0}(16 進)</value></data>
   <data name="The order of the blocks in this image is not certain, because no code file shows it. To avoid damage it cannot be changed." xml:space="preserve"><value>このイメージはブロックの並び順を確定できません(判断の手がかりになるコードファイルがないため)。壊すおそれがあるので、変更できません。</value></data>
+  <data name="{0} cannot be read: block {1} is damaged in the disk image." xml:space="preserve"><value>{0} を読めません。ディスクイメージのブロック {1} が壊れています。</value></data>
+  <data name="Images in this format can be read but not changed." xml:space="preserve"><value>この形式のイメージは読み取り専用で、変更できません。</value></data>
 </root>

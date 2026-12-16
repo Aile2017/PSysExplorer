@@ -84,7 +84,7 @@ public class CodeTests
         int procedures = 0;
         var problems = new List<string>();
         foreach (string path in Directory.EnumerateFiles(TestMedia.Root!, "*", SearchOption.AllDirectories)
-            .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".dsk" or ".d88" or ".fdi" or ".img"))
+            .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".dsk" or ".d88" or ".fdi" or ".img" or ".woz"))
         {
             foreach (var v in DiskImageFile.FindVolumes(System.IO.File.ReadAllBytes(path)))
             foreach (var f in v.Directory.Files.Where(f => f.Kind == FileKind.Code))

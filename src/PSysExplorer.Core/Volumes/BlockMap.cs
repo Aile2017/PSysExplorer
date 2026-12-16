@@ -6,7 +6,7 @@ public enum BlockUse
     System,
     File,
     Free,
-    /// <summary>The volume says that it has the block, but the image ends before it.</summary>
+    /// <summary>The volume says that it has the block, but the image ends before it, or it is damaged there.</summary>
     Missing,
 }
 
@@ -35,7 +35,7 @@ public static class BlockMap
         var bytes = new byte[512];
         for (int b = 0; b < map.Length; b++)
         {
-            bool missing = b >= volume.Image.BlockCount;
+            bool missing = !volume.Image.CanRead(b);
             byte? fill = null;
             if (!missing)
             {

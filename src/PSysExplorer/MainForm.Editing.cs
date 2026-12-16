@@ -86,6 +86,8 @@ internal sealed partial class MainForm
 
     private static string? WhyNotEditable(DiskImageFile image)
     {
+        if (image.Volumes.All(v => !v.Image.CanWrite))
+            return L.T("Images in this format can be read but not changed.");
         if (image.Volumes.Any(v => v.IsLayoutUncertain))
             return L.T("The order of the blocks in this image is not certain, because no code file shows it. To avoid damage it cannot be changed.");
         try

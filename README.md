@@ -62,15 +62,16 @@ A disk that can be read here does not always work in its machine after a change:
 |---|---|
 | Raw image | Blocks in order. The volume can start anywhere in the file |
 | Apple II 140 KB | DOS 3.3 order (`.dsk`, `.do`) and ProDOS order (`.po`) |
+| Apple II WOZ (`.woz`) | 5.25-inch disks with 16 sectors a track, WOZ 1 and 2. Read-only: the files can be viewed, extracted and copied to other disks, but the image cannot be changed |
 | D88 | Also files with several disks |
 | PC-98 FDI | Volumes that start at cylinder 0 or 1 |
 | PC-DOS 320 KB / 640 KB | Including 320 KB disks that use side 1 in reverse order, and 640 KB disks saved as 720 KB images |
 
 Both byte orders of the p-System directory are read. Big-endian volumes have only been tested with volumes made for the tests, not with real disks.
 
-Not supported: Apple II `.woz` and `.nib`, Macintosh HFS disks, disks with other sector interleaving, and subsidiary volumes (`.SVOL`) inside a volume.
+Not supported: Apple II `.nib`, 3.5-inch `.woz`, Macintosh HFS disks, disks with other sector interleaving, and subsidiary volumes (`.SVOL`) inside a volume.
 
-Files shown in gray continue past the end of the image and cannot be read.
+Files shown in gray cannot be read, because they continue past the end of the image or, in a WOZ image, have a damaged sector.
 
 ## Building
 

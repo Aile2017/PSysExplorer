@@ -93,6 +93,43 @@ public class DiskImageTests(ITestOutputHelper output)
         Assert.IsType<AppleDosOrderImage>(CheckSample(dos).Image);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Reads_WOZ_images(int version)
+    {
+        var volume = CheckSample(Woz(Sample(280).Bytes, version));
+        Assert.IsType<WozImage>(volume.Image);
+        Assert.True(volume.IsWriteProtected);
+        Assert.Throws<InvalidDataException>(() => volume.Delete(volume.Directory.Files));
+        Assert.Equal(Sample(280).Bytes, volume.Image.ReadBlocks(0, 280));
+    }
+
+    [Fact]
+    public void A_damaged_WOZ_sector_is_reported()
+    {
+        // Block 9 is in X.DATA; its first half is physical sector 4 of track 1
+        var volume = Assert.Single(DiskImageFile.FindVolumes(Woz(Sample(280).Bytes, 2, damagedTrack: 1, damagedSector: 4)));
+        Assert.Equal([9], Enumerable.Range(0, 280).Where(b => !volume.Image.CanRead(b)));
+        Assert.Equal(TestVolume.Code(), volume.ReadFile(volume.Directory.Files[0]));
+        Assert.Contains("block 9", Assert.Throws<InvalidDataException>(() => volume.ReadFile(volume.Directory.Files[1])).Message);
+        Assert.Equal(BlockUse.Missing, BlockMap.Create(volume)[9].Use);
+    }
+
+    [Fact]
+    public void Broken_WOZ_files_do_not_crash()
+    {
+        byte[] woz = Woz(Sample(280).Bytes, 2);
+        var random = new Random(1);
+        for (int i = 0; i < 200; i++)
+        {
+            byte[] broken = woz[..random.Next(woz.Length)];
+            for (int n = 0; n < 20 && broken.Length > 12; n++)
+                broken[random.Next(12, Math.Min(broken.Length, 1536))] = (byte)random.Next(256);
+            DiskImageFile.FindVolumes(broken);
+        }
+    }
+
     [Fact]
     public void Reads_every_disk_of_a_D88_file()
     {
@@ -136,11 +173,97 @@ public class DiskImageTests(ITestOutputHelper output)
         return d;
     }
 
+    /// <summary>A WOZ image of 280 blocks. Every track starts in the middle of a sector and of a byte.</summary>
+    private static byte[] Woz(byte[] data, int version, int damagedTrack = -1, int damagedSector = -1)
+    {
+        const string sixBits = "96979A9B9D9E9FA6A7ABACADAEAFB2B3B4B5B6B7B9BABBBCBDBEBFCBCDCECFD3D6D7D9DADBDCDDDEDFE5E6E7E9EAEBECEDEEEFF2F3F4F5F6F7F9FAFBFCFDFEFF";
+        byte[] diskBytes = Convert.FromHexString(sixBits);
+        int entrySize = version == 1 ? 6656 : 13 * 512;
+        int first = version == 1 ? 256 : 1536;
+        var file = new byte[first + 35 * entrySize];
+        Encoding.ASCII.GetBytes($"WOZ{version}").CopyTo(file, 0);
+        new byte[] { 0xFF, 0x0A, 0x0D, 0x0A }.CopyTo(file, 4);
+        Chunk(12, "INFO", 60);
+        file[20] = (byte)version;
+        file[21] = 1;
+        Chunk(80, "TMAP", 160);
+        file.AsSpan(88, 160).Fill(0xFF);
+        Chunk(248, "TRKS", file.Length - 256);
+
+        for (int t = 0; t < 35; t++)
+        {
+            file[88 + t * 4] = (byte)t;
+            var bits = new List<bool>();
+            for (int s = 0; s < 16; s++)
+            {
+                for (int i = 0; i < 10; i++) // FF and two 0 bits, which bring the reader into step
+                {
+                    Put(0xFF);
+                    bits.AddRange([false, false]);
+                }
+                Put(0xD5, 0xAA, 0x96);
+                foreach (int v in (int[])[254, t, s, 254 ^ t ^ s])
+                    Put((byte)(v >> 1 | 0xAA), (byte)(v | 0xAA));
+                Put(0xDE, 0xAA, 0xEB);
+                for (int i = 0; i < 5; i++)
+                {
+                    Put(0xFF);
+                    bits.AddRange([false, false]);
+                }
+
+                // The ProDOS order: the sectors of the blocks are 0, 2, 4, ... 14, 1, 3, ... 15
+                var sector = data.AsSpan((t * 16 + s / 2 + s % 2 * 8) * 256, 256);
+                var values = new int[343];
+                for (int i = 0; i < 256; i++)
+                {
+                    values[i % 86] |= ((sector[i] & 1) << 1 | sector[i] >> 1 & 1) << (i / 86 * 2);
+                    values[86 + i] = sector[i] >> 2;
+                }
+                Put(0xD5, 0xAA, 0xAD);
+                for (int i = 0; i < 343; i++)
+                {
+                    int value = values[i] ^ (i > 0 ? values[i - 1] : 0);
+                    if (t == damagedTrack && s == damagedSector && i == 100)
+                        value ^= 1;
+                    Put(diskBytes[value]);
+                }
+                Put(0xDE, 0xAA, 0xEB);
+            }
+
+            int start = first + t * entrySize;
+            for (int i = 0; i < bits.Count; i++)
+                if (bits[(i + 1003) % bits.Count])
+                    file[start + i / 8] |= (byte)(0x80 >> i % 8);
+            if (version == 1)
+                BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(start + 6648), (ushort)bits.Count);
+            else
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(256 + t * 8), (ushort)(start / 512));
+                BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(256 + t * 8 + 2), 13);
+                BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(256 + t * 8 + 4), bits.Count);
+            }
+
+            void Put(params byte[] values)
+            {
+                foreach (byte b in values)
+                    for (int i = 7; i >= 0; i--)
+                        bits.Add((b >> i & 1) != 0);
+            }
+        }
+        return file;
+
+        void Chunk(int offset, string name, int size)
+        {
+            Encoding.ASCII.GetBytes(name).CopyTo(file, offset);
+            BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(offset + 4), size);
+        }
+    }
+
     /// <summary>Opens every image in the media folder. The listing goes to the test output, to check by eye.</summary>
     [MediaFact]
     public void Opens_the_media()
     {
-        string[] types = [".dsk", ".po", ".do", ".d88", ".fdi", ".img"];
+        string[] types = [".dsk", ".po", ".do", ".d88", ".fdi", ".img", ".woz"];
         var problems = new List<string>();
         foreach (string path in Directory.EnumerateFiles(TestMedia.Root!, "*", SearchOption.AllDirectories)
             .Where(f => types.Contains(Path.GetExtension(f).ToLowerInvariant())))

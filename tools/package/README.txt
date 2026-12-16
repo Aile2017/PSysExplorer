@@ -11,7 +11,7 @@ https://github.com/Aile2017/PSysExplorer
 Supported images
 ----------------
   Raw images, also when the volume does not start at the beginning
-  Apple II 140 KB (.dsk, .do, .po)
+  Apple II 140 KB (.dsk, .do, .po; .woz read-only)
   D88, PC-98 FDI
   PC-DOS 320 KB / 640 KB
 No disk images are included.

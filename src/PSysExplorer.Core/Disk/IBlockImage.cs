@@ -11,6 +11,12 @@ public interface IBlockImage
 
     int BlockCount { get; }
 
+    /// <summary>Whether blocks can be written in this format.</summary>
+    bool CanWrite => true;
+
+    /// <summary>False for a block past the end of the image, and for one that is damaged where the format can show that.</summary>
+    bool CanRead(int block) => block >= 0 && block < BlockCount;
+
     void ReadBlock(int block, Span<byte> destination);
 
     void WriteBlock(int block, ReadOnlySpan<byte> source);

@@ -212,7 +212,7 @@ internal sealed partial class MainForm : Form
         using var dialog = new OpenFileDialog
         {
             Multiselect = true,
-            Filter = $"{L.T("Disk images")}|*.dsk;*.do;*.po;*.d88;*.fdi;*.img;*.ima;*.vol;*.svol|{L.T("All files")}|*.*",
+            Filter = $"{L.T("Disk images")}|*.dsk;*.do;*.po;*.d88;*.fdi;*.woz;*.img;*.ima;*.vol;*.svol|{L.T("All files")}|*.*",
         };
         if (dialog.ShowDialog(this) == DialogResult.OK)
             OpenImages(dialog.FileNames);
@@ -287,7 +287,7 @@ internal sealed partial class MainForm : Form
                 {
                     var item = AddRow(f.Name, f.IsText ? "text" : f.Kind == FileKind.Code ? "code" : "file", f, KindName(f.Kind), f.Size, f.Date,
                         f.BlockCount == 0 ? "" : $"{f.FirstBlock}–{f.EndBlock - 1}");
-                    if (f.EndBlock > volume.Image.BlockCount)
+                    if (!volume.CanRead(f))
                         item.ForeColor = SystemColors.GrayText;
                 }
                 _status.Text = VolumeSummary(volume);

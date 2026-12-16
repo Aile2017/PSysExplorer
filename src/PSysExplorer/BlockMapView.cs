@@ -154,7 +154,7 @@ internal sealed class BlockMapView : Control
         Item(L.T("Data and others"), new BlockInfo(BlockUse.File, any, null));
         Item(L.T("Free"), new BlockInfo(BlockUse.Free, null, null));
         if (_map.Any(b => b.Use == BlockUse.Missing))
-            Item(L.T("Not in the image"), new BlockInfo(BlockUse.Missing, null, null));
+            Item(L.T("Not in the image or damaged"), new BlockInfo(BlockUse.Missing, null, null));
         if (_map.Any(b => b.IsSuspicious))
             Item(L.T("All bytes the same (not 00)"), new BlockInfo(BlockUse.File, any, 1));
 
@@ -189,10 +189,10 @@ internal sealed class BlockMapView : Control
             {
                 BlockUse.System => number < VolumeDirectory.FirstBlock ? L.T("Boot block") : L.T("Directory"),
                 BlockUse.Free => L.T("Free"),
-                _ => L.T("Not in the image"),
+                _ => L.T("Not in the image or damaged"),
             });
         if (block.File != null && block.Use == BlockUse.Missing)
-            text += "\n" + L.T("Not in the image");
+            text += "\n" + L.T("Not in the image or damaged");
         if (block.FillValue is byte value)
             text += "\n" + L.F("All bytes are {0} (hex)", value.ToString("X2"));
         return text;

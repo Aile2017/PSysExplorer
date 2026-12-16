@@ -106,6 +106,9 @@ public sealed class DiskImageFile
 
     public static IReadOnlyList<Volume> FindVolumes(byte[] bytes)
     {
+        if (WozImage.IsWoz(bytes))
+            return WozImage.TryParse(bytes) is WozImage woz && Volume.TryOpen(woz, null) is Volume volume ? [volume] : [];
+
         var disks = D88Disk.TryParse(bytes);
         if (disks == null)
         {
